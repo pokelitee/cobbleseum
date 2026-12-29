@@ -1,10 +1,10 @@
 # Cobbleseum
 
-A local-first 3D Pokémon battle game built with Godot 4. Two Pokémon fight in real time in a small arena, rendered with Cobblemon's models and animations and driven by Pokémon Showdown's data. Battles can be player-vs-AI or AI-vs-AI, AI-vs-AI battles can be recorded as vertical 1080×1920 clips, and many simulated battles feed a local ranking of every species.
+A local-first 3D Pokémon battle game built with Godot 4. Pokémon fight in real time in a small arena, one-on-one, in teams of up to six or in doubles, rendered with Cobblemon's models and animations and driven by Pokémon Showdown's data. Battles can be player-vs-AI or AI-vs-AI, AI-vs-AI battles can be recorded as vertical 1080×1920 clips, and many simulated battles feed a local ranking of every species.
 
 The repository contains only original code and data. Third-party assets are downloaded into a local, git-ignored cache and never committed.
 
-Status: early development. See the [concept brief](concepts_brief.md).
+Status: every planned milestone (M1–M19) is done. What's left is playtesting in a real window, listed in the [playtest checklist](playtest_checklist.md). The design and its open questions are in the [concept brief](concepts_brief.md).
 
 ## Getting started
 
@@ -12,7 +12,7 @@ Prerequisites:
 
 - [Godot 4.7.2](https://godotengine.org/download/archive/4.7.2-stable/) (standard build, not .NET). Put it on your `PATH` as `godot`, or substitute its full path below.
 - Node.js 20 or later, for the asset pipeline's Showdown data export.
-- ffmpeg, for encoding recorded clips to MP4 (coming in milestone 1).
+- ffmpeg, for encoding recorded clips to MP4. It's needed only for recording.
 - For the native move-effect runtime: Python 3 with SCons (`pip install scons==4.9.1`) and a C++ compiler (Visual Studio 2022 Build Tools on Windows, the Xcode Command Line Tools on macOS, GCC or Clang on Linux).
 
 The commands below are written for a POSIX shell. On Windows, run `tools/*.sh` from Git Bash; the `godot` commands work the same in PowerShell. [Platform support](#platform-support) says what is checked where.
@@ -104,7 +104,7 @@ godot --path .
 
 It sets up a battle without the command line: the mode (watch, play, record or tournament), each side's species (search the list; the model turns beside it), form and shiny, ability, item and moves (standard when left alone), each side's AI, the arena, the weather and the seed, and for a recording the format and length. It builds the battle through the same flags as below and shows the command line that repeats it. Watch and play open the battle in the window; record runs `tools/record.gd` in the background and offers the folder when it's done. Tournament swaps the two sides for the bracket's options and watches it in the window or records it. After a battle, Rematch (R) plays it again (with a new seed if none was set) and Menu (Esc) goes back to the setup screen; Esc also leaves a battle early. With the keyboard, Tab moves between controls, Enter in a species search picks the first match, and F5 or Ctrl+Enter starts. Starting the game with arguments skips the setup screen, as below.
 
-Play against the AI (keyboard: WASD or arrows to move, Space to dodge, J K L I or 1–4 for moves, G to guard, hold Shift to feint; gamepad: left stick, A to dodge, X Y B RB for moves). Each battle's spec, with every tick's intents and the rules and data versions it ran under, is saved to `recordings/specs/`, and `tools/record.gd` can render one like any spec (after a rules or data change it stops with an error instead of rendering a different battle):
+Play against the AI (keyboard: WASD or arrows to move, Space to dodge, J K L I or 1–4 for moves, G to guard, hold Shift to feint; gamepad: left stick, A to dodge, X Y B RB for moves, RT to guard, hold LB to feint). In team battles Q (D-pad left and right) picks a bench member and E (D-pad up) switches to it; in doubles T (right stick click) changes your target. Each battle's spec, with every tick's intents and the rules and data versions it ran under, is saved to `recordings/specs/`, and `tools/record.gd` can render one like any spec (after a rules or data change it stops with an error instead of rendering a different battle):
 
 ```bash
 godot --path . -- --play=cinderace --vs=blastoise --ai=normal
@@ -198,6 +198,7 @@ The design is described in the [concept brief](concepts_brief.md). In short:
 ## Documentation
 
 - [concepts_brief.md](concepts_brief.md): goals, decisions, asset sources, rules, architecture, milestones and open questions.
+- [playtest_checklist.md](playtest_checklist.md): what to check by hand in a real window, since CI can't.
 - [GLOSSARY.md](GLOSSARY.md): the project's domain terms, which code, docs and discussion use.
 
 ## Contributing
