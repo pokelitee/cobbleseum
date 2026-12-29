@@ -6,7 +6,7 @@ Status: living document. First draft 2026-11-08; presentation section and milest
 
 Cobbleseum is a local-first 3D Pokémon battle game built with Godot 4.
 
-- **Battles:** two Pokémon fight in real time in a small arena. They are rendered with the models, textures and animations of the Cobblemon mod.
+- **Battles:** Pokémon fight in real time in a small arena, one-on-one, in teams of up to six or in doubles. They are rendered with the models, textures and animations of the Cobblemon mod.
 - **Modes:** player-vs-AI and AI-vs-AI.
 - **Clips:** AI-vs-AI battles can be recorded as video clips: vertical 1080×1920 for short-form posts, or landscape 1920×1080, from the same battle.
 - **Rankings:** many battles are simulated to keep a local ranking of every Pokémon.
@@ -53,7 +53,7 @@ Non-goals:
 - **Left out of the first version:**
   - Terastallization, Mega Evolution and Gigantamax.
   - Abilities and held items beyond M9's first sets (§9.9, §9.10).
-  - Arena moves such as weather, Pokémon's terrains, entry hazards and screens. Weather, surges (Pokémon's terrains) and screens came in M10 (§9.11); entry hazards wait for team battles.
+  - Arena moves such as weather, Pokémon's terrains, entry hazards and screens. Weather, surges (Pokémon's terrains) and screens came in M10 (§9.11), entry hazards with team battles in M15.
 
 ## 4. Constraints
 
@@ -1348,7 +1348,7 @@ Two workflows cover the three platforms (Windows Server 2025, macOS 15 on Apple 
 - **`ci`** runs on every pull request and push to `main`, about two minutes per platform. On each platform it runs the asset guard, builds the native runtime, runs every test (the native runtime's tests fail if it didn't load) and prepares the Showdown source: it downloads the 17 MB npm package, verifies it, untars it and exports the data with Node.js 20. The platforms run as a matrix that feeds one aggregate job, `ci`, the single required check, so adding or removing a platform never changes the branch ruleset.
 - **`assets`** runs the whole pipeline, then headless battles and a small ranking over parallel processes. It downloads about 205 MB (cached by the sources' hashes) and converts every model and renders the music, about 20 minutes per platform, far longer than a CI run should take. It runs when the pipeline, its sources or the workflow change, or by hand, and isn't a required check. Its first run (2026-11-19) converted all 1,005 species (2,388 models and skins, none failed) on every platform. The showcase battle's seeds 1–5 ended with the same winner, hits, HP left and length on all three, but every checksum differed between platforms, as §10 allows. Replays and recordings stay checked against a run on the same machine, so this doesn't affect them.
 
-Not covered by CI, because they need a GPU and a display: playing and watching in a window, the setup screen, the live camera, and recording (Movie Maker renders in a window, then ffmpeg encodes). These are checked by hand on Windows. On macOS and Linux they use the same code paths (`OS.get_executable_path()` for the second Godot process, `ffmpeg` and `node` from `PATH`), but nobody has run them there yet.
+Not covered by CI, because they need a GPU and a display: playing and watching in a window, the setup screen, the live camera, and recording (Movie Maker renders in a window, then ffmpeg encodes). These are checked by hand on Windows. On macOS and Linux they use the same code paths (`OS.get_executable_path()` for the second Godot process, `ffmpeg` and `node` from `PATH`), but nobody has run them there yet. `playtest_checklist.md` lists what to check by hand on each platform.
 
 Decisions:
 
@@ -1422,7 +1422,7 @@ M2 and M3 don't depend on each other, so their order can swap if watchable clips
 - Music and crowd sound. Done (§12.5, §12.7): three original tracks rendered from scores with General MIDI instruments, picked by the seed with variants, a victory sting and overtime's climax layer; the crowd's murmur, cheers and roar in coliseums and each field's ambience in the open.
 - For clips, title cards, captions and an instant replay of the knockout. Done (§12.3, §12.5): the intro card names the arena (and overtime), "COMEBACK!" and "FINAL BLOW" captions, and an instant replay of the knockout from new angles before the victory.
 
-**M10: arena moves. Done (2026-11-17).** The last planned rules change (§9.11), one pull request and rules version each: weather (20), surges (21) and screens (22), with their abilities and items, the moveset policy and both AIs taught to use them, tests, balance batches and paired probes, and presentation in both clip formats (the sky, field and particles, HUD pills and badges, callouts). Left out on purpose: entry hazards (until team battles have switching), Tailwind, Safeguard, Mist, the rooms, Gravity, Quick Guard, Wide Guard and Fairy Lock, and the moves whose power or type follows a condition (Weather Ball, Terrain Pulse, Rising Voltage, Expanding Force, Grassy Glide, Steel Roller). The species ranking ran once the rules settled, under rules version 42 (§13).
+**M10: arena moves. Done (2026-11-17).** The last planned rules change (§9.11), one pull request and rules version each: weather (20), surges (21) and screens (22), with their abilities and items, the moveset policy and both AIs taught to use them, tests, balance batches and paired probes, and presentation in both clip formats (the sky, field and particles, HUD pills and badges, callouts). Left out on purpose at the time (M15, M17 and M18 have since added all but Quick Guard and Fairy Lock): entry hazards (until team battles have switching), Tailwind, Safeguard, Mist, the rooms, Gravity, Quick Guard, Wide Guard and Fairy Lock, and the moves whose power or type follows a condition (Weather Ball, Terrain Pulse, Rising Voltage, Expanding Force, Grassy Glide, Steel Roller). The species ranking ran once the rules settled, under rules version 42 (§13).
 
 **M9: abilities, items and guarding. Done (2026-11-17).** The rules items from "Later" that need no arena moves (§9.2, §9.9, §9.10), one pull request and rules version each, with the AIs taught to use them, tests, a balance batch, and presentation in both clip formats. The species ranking ran once the rules settled, under rules version 42 (§13).
 
@@ -1501,7 +1501,7 @@ M2 and M3 don't depend on each other, so their order can swap if watchable clips
 **M19: tournament mode. Done (2026-11-19).** Tooling and presentation only, with no rules change of its own. Every game is an ordinary battle spec under the current rules, so normal battles and their checksums are untouched; a test replays each tournament game as the plain spec the ranking plays and gets the same checksum. The format was decided by the orchestrating session, which the user delegated it to; the reasons are given with each choice:
 
 - **Single elimination**, 8 entrants by default (`--size=4|8|16|32`). Eight entrants make 7 matches in 3 rounds. The bracket reads at a glance in both clip formats, and a recorded tournament runs about 3–4 minutes. Double elimination and round robins were rejected: they need about twice as many games, their brackets don't fit a vertical frame, and their repeat meetings add little because a battle is fixed by its seed. 32 entrants work but make the card's slots small.
-- **Seeding:** standard bracket order (1 v 8, 4 v 5, 2 v 7, 3 v 6), so the top two can meet only in the final. Ratings come from the newest `results/rank/v<N>/ranked/ranking.json` (§13) with N no higher than the current rules version; `--ranking=<file>` names another. The ranking is deferred until the rules settle. An older ranking is still used: seeding needs only the order, which a rules change moves little. Species missing from the ranking come after those in it, ordered by base stat total. With no ranking at all, every species is seeded by base stat total, and the run says so.
+- **Seeding:** standard bracket order (1 v 8, 4 v 5, 2 v 7, 3 v 6), so the top two can meet only in the final. Ratings come from the newest `results/rank/v<N>/ranked/ranking.json` (§13) with N no higher than the current rules version; `--ranking=<file>` names another. The ranking ran under rules version 42 (§13). An older ranking is still used: seeding needs only the order, which a rules change moves little. Species missing from the ranking come after those in it, ordered by base stat total. With no ranking at all, every species is seeded by base stat total, and the run says so.
 - **Field:** drawn by the tournament seed from the top species, four times as many as the field needs (the top 32 for 8 entrants). Each seed then gives a new bracket of strong species instead of the same eight. `--pool=N` changes how many it draws from: N equal to the field gives the top seeds directly, and `--pool=all` uses the whole roster. `--entrants=a,b,...` names the field instead.
 - **Battles:** one-on-one singles by default. That is the ranking's own format, so seeds mean what they say, and games last 30–45 s.
   - `--team-size=2..6` makes team brackets. `--doubles` makes doubles brackets, with teams of 2 unless `--team-size` says otherwise, since 2v2 is the shortest doubles battle.
@@ -1523,7 +1523,7 @@ M2 and M3 don't depend on each other, so their order can swap if watchable clips
 
 **Later:**
 
-- Arena moves and weather. Done in M10 (§9.11): weather, surges and screens; entry hazards wait for team battles (M15).
+- Arena moves and weather. Done in M10 (§9.11): weather, surges and screens; entry hazards came with team battles (M15).
 - Tournament mode seeded from the ranking. Done as M19: single elimination of 8, seeded from the ranking (or base stat total without one).
 - Team battles. Done as M15 (singles) and M17 (doubles).
 - Shiny and form variants in clips. Done (§12.8): cosmetic forms and shinies, rolled from the seed or set by flags, with a sparkle on entry and on the name plate.
