@@ -76,3 +76,14 @@ func test_the_square_stays_within_the_silhouette() -> void:
 
 func test_a_missing_model_gives_no_portrait() -> void:
 	assert_eq(FighterPortrait.create("res://cache/build/missing.scn", 1.0, 1.0), null)
+
+
+func test_it_draws_until_the_pose_shows_then_holds_still() -> void:
+	var portrait := FighterPortrait.new()
+	portrait.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for i in FighterPortrait.DRAW_FRAMES:
+		portrait._process(0.0)
+	assert_eq(portrait.render_target_update_mode, SubViewport.UPDATE_ALWAYS, "the pose can reach the renderer a frame late")
+	portrait._process(0.0)
+	assert_eq(portrait.render_target_update_mode, SubViewport.UPDATE_DISABLED, "one still image from then on")
+	portrait.free()

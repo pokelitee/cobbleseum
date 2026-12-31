@@ -24,6 +24,8 @@ const FLASH_STRENGTH := 0.6
 ## by HEAD_EASE per frame. Past HEAD_GIVE_UP off to the side the head turns back to centre,
 ## as a body that has turned away no longer watches.
 const HEAD_BONE := "head"
+## The share of the body's points half_width() takes in.
+const WIDTH_SHARE := 0.95
 const HEAD_MAX := deg_to_rad(60.0)
 const HEAD_GIVE_UP := deg_to_rad(110.0)
 const HEAD_EASE := 0.2
@@ -48,6 +50,8 @@ const EMISSIVE_ENERGY := 2.0
 ## Rendered height in metres, from the roster.
 var height := 1.0
 var _player: AnimationPlayer
+## See half_width(); negative until measured.
+var _half_width := -1.0
 var _mesh: MeshInstance3D
 var _flash_material: StandardMaterial3D
 var _flash_frames := 0
@@ -460,6 +464,19 @@ func pose_still() -> void:
 	_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	if _overlay != null:
 		_overlay.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+
+
+## Half the body's width in metres: how far to either side it reaches in the pose it's first asked
+## in, but for the outermost points (WIDTH_SHARE), so a wing tip or a tail doesn't count.
+func half_width() -> float:
+	if _half_width < 0.0:
+		_player.advance(0.0)
+		var reach := PackedFloat32Array()
+		for point in posed_points():
+			reach.append(absf(point.x))
+		reach.sort()
+		_half_width = reach[int((reach.size() - 1) * WIDTH_SHARE)] if not reach.is_empty() else 0.0
+	return _half_width
 
 
 ## The mesh's vertices as currently posed, in this view's space, skinned on the CPU (the GPU's

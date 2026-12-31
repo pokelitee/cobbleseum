@@ -25,7 +25,12 @@ const WHOLE_SHARE := 0.85
 ## Room around the framed part, as a share of the square.
 const MARGIN := 0.06
 
+## Frames it draws for before holding still. The first can come before the copy's pose has reached
+## the renderer, and would show it in its rest pose, out of the frame set for its posed head.
+const DRAW_FRAMES := 3
+
 var _view: FighterView
+var _frames_drawn := 0
 
 
 ## A portrait of the converted species scene at `path` (wearing `skin`, if given; see
@@ -40,7 +45,7 @@ static func create(path: String, scale: float, model_height: float, skin := "") 
 	portrait.own_world_3d = true
 	portrait.transparent_bg = true
 	portrait.msaa_3d = Viewport.MSAA_4X
-	portrait.render_target_update_mode = SubViewport.UPDATE_ONCE
+	portrait.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	# The copy holds still: no blinks, fidgets or animation after the first pose.
 	view.set_process(false)
 	portrait._view = view
@@ -59,6 +64,13 @@ func _ready() -> void:
 	camera.transform = shot.transform
 	camera.current = true
 	add_child(camera)
+
+
+func _process(_delta: float) -> void:
+	_frames_drawn += 1
+	if _frames_drawn > DRAW_FRAMES:
+		render_target_update_mode = SubViewport.UPDATE_DISABLED
+		set_process(false)
 
 
 ## The orthographic shot of `points`, the posed body, seen along -`direction`, framed on

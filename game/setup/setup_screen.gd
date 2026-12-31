@@ -29,7 +29,11 @@ const WEATHER_CHOICES := {"": "Arena's own", "none": "None", "rain": "Rain", "su
 const FORMATS: Array[String] = ["vertical", "landscape", "both"]
 const DEFAULT_FOE := "blastoise"
 const DEFAULT_SPECIES := "garchomp"
-const MARGIN := 40
+const MARGIN := 28
+## The most lines of the command line shown.
+const COMMAND_LINES := 2
+## The most lines of a problem or a recording's outcome shown; the terminal has a failure's whole log.
+const STATUS_LINES := 2
 
 ## Whether the command line's arguments have been handed to the battle view, which happens
 ## only once: coming back to the menu shows the menu.
@@ -183,7 +187,7 @@ func _build() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "top", "right", "bottom"]:
 		root.set("offset_" + side, MARGIN if side in ["left", "top"] else -MARGIN)
-	root.add_theme_constant_override("separation", 20)
+	root.add_theme_constant_override("separation", 14)
 	add_child(root)
 
 	var header := HBoxContainer.new()
@@ -238,23 +242,23 @@ func _build() -> void:
 	rows.add_theme_constant_override("separation", 10)
 	footer.add_child(rows)
 	var battle_row := HBoxContainer.new()
-	battle_row.add_theme_constant_override("separation", 14)
+	battle_row.add_theme_constant_override("separation", 9)
 	rows.add_child(battle_row)
 	_battle = _option(battle_row, "Battle", 160)
 	_add(_battle, "Singles", "")
 	_add(_battle, "Doubles", "doubles")
 	_battle.tooltip_text = "Doubles puts two of each team out at once: each side needs 2-6 in its team slots"
-	_arena = _option(battle_row, "Arena", 250)
+	_arena = _option(battle_row, "Arena", 255)
 	_add(_arena, "By type (seed)", "")
 	for name in Arenas.names():
 		_add(_arena, str(Arenas.preset(name).get("name", name)), name)
-	_weather = _option(battle_row, "Weather", 180)
+	_weather = _option(battle_row, "Weather", 210)
 	for key: String in WEATHER_CHOICES:
 		_add(_weather, WEATHER_CHOICES[key], key)
 	battle_row.add_child(_caption("Seed"))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "Random"
-	_seed.custom_minimum_size.x = 200
+	_seed.custom_minimum_size.x = 140
 	_seed.text_changed.connect(func(_text: String) -> void: _refresh())
 	_seed.text_submitted.connect(func(_text: String) -> void: _on_start())
 	battle_row.add_child(_seed)
@@ -266,10 +270,10 @@ func _build() -> void:
 		_refresh())
 	battle_row.add_child(dice)
 	var record_row := HBoxContainer.new()
-	record_row.add_theme_constant_override("separation", 14)
+	record_row.add_theme_constant_override("separation", 9)
 	battle_row.add_child(record_row)
 	_record_options = record_row
-	_format = _option(record_row, "Format", 170)
+	_format = _option(record_row, "Format", 155)
 	for format in FORMATS:
 		_add(_format, format.capitalize(), format)
 	record_row.add_child(_caption("Seconds"))
@@ -290,11 +294,17 @@ func _build() -> void:
 	action_row.add_child(text)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.max_lines_visible = STATUS_LINES
+	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	text.add_child(_status)
 	_command = Label.new()
 	_command.add_theme_font_size_override("font_size", 18)
 	_command.add_theme_color_override("font_color", MenuTheme.MUTED)
 	_command.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	# A long one (two full teams) is cut short, so it can't push Start off the screen; hovering shows it all.
+	_command.max_lines_visible = COMMAND_LINES
+	_command.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_command.mouse_filter = Control.MOUSE_FILTER_STOP
 	text.add_child(_command)
 	_open_folder = Button.new()
 	_open_folder.text = "Open folder"
@@ -320,6 +330,8 @@ func _build() -> void:
 	_start.tooltip_text = "F5 or Ctrl+Enter"
 	_start.pressed.connect(_on_start)
 	action_row.add_child(_start)
+	for button: Button in [_open_folder, quit, _start]:
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for option: OptionButton in [_battle, _arena, _weather, _format]:
 		option.item_selected.connect(func(_index: int) -> void: _refresh())
 
@@ -387,6 +399,7 @@ func _refresh() -> void:
 	_status.add_theme_color_override("font_color", Hud.DANGER if not problem.is_empty() else Color.WHITE)
 	_start.disabled = not problem.is_empty()
 	_command.text = command_line(_arguments(setup), _records(), TOURNAMENT_SCRIPT if tournament else RECORD_SCRIPT)
+	_command.tooltip_text = _command.text
 
 
 ## The command-line arguments for the setup: its battle flags, and the record options; or its
@@ -510,6 +523,7 @@ func _option(row: HBoxContainer, caption: String, width: float) -> OptionButton:
 	row.add_child(_caption(caption))
 	var option := OptionButton.new()
 	option.custom_minimum_size.x = width
+	option.fit_to_longest_item = false
 	option.clip_text = true
 	row.add_child(option)
 	return option

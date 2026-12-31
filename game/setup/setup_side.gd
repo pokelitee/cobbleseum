@@ -16,6 +16,8 @@ const ROLLED := "Rolled by the seed"
 const SHINY_CHOICES := {"": ROLLED, "no": "No", "yes": "Yes"}
 const PREVIEW_DELAY := 0.15
 const LIST_WIDTH := 340
+## The least height of the model preview; it takes what the window has left.
+const PREVIEW_HEIGHT := 125
 
 var side := 0
 var _data: BattleData
@@ -34,7 +36,9 @@ var _item: OptionButton
 var _ai: OptionButton
 var _trainer: OptionButton
 var _moves: LineEdit
+## Why the species has no standard moves, in the grid's last row; hidden when it has some.
 var _moves_hint: Label
+var _moves_hint_gap: Control
 var _preview_wait := -1.0
 var _player := false
 ## Team slots: buttons for the first member and the bench, the slot being picked (0 for the
@@ -116,7 +120,7 @@ func _init(side_index: int, data: BattleData) -> void:
 	body.add_child(details)
 	_preview = ModelPreview.new()
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.custom_minimum_size.y = 240
+	_preview.custom_minimum_size.y = PREVIEW_HEIGHT
 	details.add_child(_preview)
 	_bench_hint = _caption("Bench members bring their standard moves, ability and item.")
 	_bench_hint.visible = false
@@ -146,10 +150,11 @@ func _init(side_index: int, data: BattleData) -> void:
 	_moves = LineEdit.new()
 	_moves.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_moves.placeholder_text = "Standard"
-	_moves.tooltip_text = "Up to four moves, separated by commas; empty for the standard moveset"
+	_moves.tooltip_text = "Up to four moves, separated by commas, such as Earthquake, Dragon Claw; empty for the standard moveset"
 	_moves.text_changed.connect(func(text: String) -> void: _change("moves", text.strip_edges()))
 	grid.add_child(_moves)
-	grid.add_child(Control.new())
+	_moves_hint_gap = Control.new()
+	grid.add_child(_moves_hint_gap)
 	_moves_hint = Label.new()
 	_moves_hint.add_theme_font_size_override("font_size", 20)
 	_moves_hint.add_theme_color_override("font_color", MenuTheme.MUTED)
@@ -367,8 +372,9 @@ func _select_species(index: int, reset: bool) -> void:
 	_choose(_item, _member.item)
 	var names := moves.map(func(move: BattleMove) -> String: return move.name)
 	_moves.placeholder_text = "Standard: " + ", ".join(names) if not names.is_empty() else "Standard"
-	_moves_hint.text = "Comma-separated names, e.g. %s" % ", ".join(names.slice(0, 2)) if not names.is_empty() \
-		else str(moveset.get("error", ""))
+	_moves_hint.text = str(moveset.get("error", "")) if names.is_empty() else ""
+	_moves_hint.visible = not _moves_hint.text.is_empty()
+	_moves_hint_gap.visible = _moves_hint.visible
 	_preview_wait = PREVIEW_DELAY
 	if not _slot_buttons.is_empty():
 		_refresh_slots()
