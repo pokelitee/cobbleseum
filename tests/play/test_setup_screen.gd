@@ -77,3 +77,31 @@ func test_doubles_becomes_the_doubles_flag() -> void:
 	assert_true(flags.has("doubles"))
 	assert_true(SpecFlags.to_spec(flags).doubles)
 	assert_false(SetupScreen.flags_for(_setup("watch")).has("doubles"))
+
+
+func test_the_battle_modes_fit_the_window() -> void:
+	var window := Vector2(ProjectSettings.get_setting("display/window/size/viewport_width"), ProjectSettings.get_setting("display/window/size/viewport_height"))
+	UiFonts.use_by_default()
+	# Built without _ready(), which needs the asset cache, and laid out inside the tree, where
+	# controls find their theme and fonts.
+	var host := Control.new()
+	host.theme = MenuTheme.build()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	var screen := SetupScreen.new()
+	screen._data = BattleData.new(SPECIES, MOVES, {}, {})
+	screen._build()
+	var content: Control = screen._sides_row.get_parent()
+	screen.remove_child(content)
+	host.add_child(content)
+	# Not tournament mode, whose wrapped text has no height until it's laid out.
+	for mode: String in ["watch", "play", "record"]:
+		screen._record_options.visible = mode == "record"
+		# More lines than either label shows.
+		screen._status.text = "\n".join(["A", "B", "C"])
+		screen._command.text = "\n".join(["A", "B", "C"])
+		var needed := content.get_combined_minimum_size()
+		var room := window - Vector2.ONE * 2.0 * SetupScreen.MARGIN
+		assert_true(needed.y > 500.0, "%s is measured with its theme: %s" % [mode, needed])
+		assert_true(needed.x <= room.x and needed.y <= room.y, "%s needs %s of %s" % [mode, needed, room])
+	host.free()
+	screen.free()

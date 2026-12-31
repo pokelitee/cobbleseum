@@ -132,6 +132,18 @@ func test_player_camera_looks_past_the_player_at_the_foe() -> void:
 	assert_true(pose.target.z > 0.0 and pose.target.z < 6.0, "looking between the two")
 
 
+func test_player_camera_steps_aside_for_a_wide_player() -> void:
+	var foe := Vector3(0, 0, 5)
+	for width: float in [0.3, 1.0, 1.6]:
+		var pose := PlayerCamera.pose(Vector3.ZERO, foe, 2.0, 1.6, width)
+		var eye: Vector3 = pose.eye
+		# Where the line to the foe's middle passes the player, sideways from its middle.
+		var passing := absf(lerpf(eye.x, foe.x, -eye.z / (foe.z - eye.z)))
+		assert_true(passing > width, "half width %.1f: the line to the foe passes %.2f m to the side" % [width, passing])
+	var giant := PlayerCamera.pose(Vector3.ZERO, Vector3(0, 0, 0.5), 3.0, 1.6, 3.0)
+	assert_true(absf(giant.eye.x) <= absf(giant.eye.z) * PlayerCamera.MAX_SHOULDER_SHARE + 1e-4, "never looking across the arena: %s" % giant.eye)
+
+
 func test_every_move_kind_has_a_wind_up_animation() -> void:
 	for id: String in MOVES:
 		var move: BattleMove = BattleMove.from_showdown(id, MOVES[id]).move
